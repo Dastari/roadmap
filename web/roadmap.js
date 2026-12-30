@@ -93,6 +93,13 @@ function stageLabel(value) {
   return label;
 }
 
+function commitmentLabel(value) {
+  if (value !== "Commitment" && value !== "Candidate") return null;
+  const label = element("span", "commitment", value);
+  label.dataset.commitment = value;
+  return label;
+}
+
 function progress(value) {
   return Number.isFinite(value) && value >= 0 && value <= 100 ? value + "%" : unknown;
 }
@@ -143,7 +150,9 @@ function options(select, entries, placeholder, selectedValue) {
 function prepare(data) {
   const current = data.releases.find(release => release.status === "Live");
   releases = new Map(data.releases.map(release => {
-    const edition = release.id === "next" ? "Upcoming" : release === current ? "Current" :
+    const edition = release.id === "next" ? "Provisional" :
+      release.id === "following" ? "Following" :
+      release === current ? "Current" :
       release.id === unassigned ? "" : "Archive";
     return [release.id, { ...release, edition }];
   }));
@@ -167,8 +176,8 @@ function prepare(data) {
     row.agent = [...new Set([row.model, ...linked.map(other => other.model)].filter(Boolean))];
     if (!row.agent.length || linked.some(other => !other.model)) row.agent.push(unknown);
     row.agents = row.agent.join(", ");
-    row.search = [identifier(row), row.title, row.summary, row.area, row.type, row.status, row.targets,
-      row.agents, row.eta, ...row.related.map(id => "#" + id)].join(" ").toLowerCase();
+    row.search = [identifier(row), row.title, row.summary, row.area, row.type, row.status, row.commitment,
+      row.targets, row.agents, row.eta, ...row.related.map(id => "#" + id)].join(" ").toLowerCase();
   }
 }
 
@@ -196,7 +205,11 @@ function card(row, column) {
   const article = element("article", "card");
   const open = button("", "open", column + "-" + row.id, () => showItem(row.id));
   const meta = element("span", "meta");
-  meta.append(element("span", "ref", identifier(row)), stageLabel(row.status));
+  const badges = element("span", "badges");
+  const badge = commitmentLabel(row.commitment);
+  if (badge) badges.append(badge);
+  badges.append(stageLabel(row.status));
+  meta.append(element("span", "ref", identifier(row)), badges);
   open.append(meta, element("span", "title", row.title));
   const sub = [state.view === "kanban" ? row.area : row.type];
   if (row.eta) sub.push("ETA " + row.eta);
@@ -212,11 +225,21 @@ function card(row, column) {
 function tally(items) {
   const prs = items.filter(row => row.kind === "pr");
   const done = prs.filter(row => ["Merged", "Live"].includes(row.status)).length;
+  const committed = items.filter(row => row.commitment === "Commitment").length;
+  const candidates = items.filter(row => row.commitment === "Candidate").length;
   const box = element("div", "tally");
   const line = element("div", "line");
   line.append(element("span", "", count(items.length)),
     element("span", "", prs.length ? done + " / " + prs.length + " PRs merged or live" : "No PR data"));
   box.append(line);
+  if (committed || candidates) {
+    const split = element("div", "line plan-split");
+    split.append(
+      element("span", "", committed + " committed"),
+      element("span", "", candidates + (candidates === 1 ? " candidate" : " candidates")),
+    );
+    box.append(split);
+  }
   if (prs.length) {
     const meter = element("progress");
     meter.max = prs.length;
@@ -243,7 +266,8 @@ function releaseHeader(release, items, index) {
   const heading = element("h2");
   heading.append(banner);
   head.append(heading, tally(items));
-  const label = release.id === "next" ? "Release plan" : release.status === "Tag only" ? "Git tag" : "Release notes";
+  const label = release.id === "next" ? "Release plan" : release.id === "following" ? "Fleet plan" :
+    release.status === "Tag only" ? "Git tag" : "Release notes";
   const link = external(release.url, label);
   if (link) head.append(link);
   return head;
@@ -303,7 +327,10 @@ function board(items, filtering) {
     body.dataset.key = "stack-" + id;
     if (release) {
       column.append(releaseHeader(release, list, [...releases.keys()].indexOf(id)));
-      const areas = [...groupBy(list, "area")].sort(([a], [b]) => order.compare(a, b));
+      const areas = [...groupBy(list, "area")].sort(([a], [b]) =>
+        id === "following"
+          ? Number(b === "Utes & machinery") - Number(a === "Utes & machinery") || order.compare(a, b)
+          : order.compare(a, b));
       for (const [area, members] of areas) body.append(areaGroup(id, area, members));
     } else {
       const head = element("h2", "stage");
@@ -363,7 +390,12 @@ function tracker(items) {
     const thumb = sample(row);
     if (thumb) title.append(thumb);
     title.append(link);
-    tr.insertCell().append(stageLabel(row.status));
+    const statusCell = tr.insertCell();
+    const badges = element("span", "badges");
+    badges.append(stageLabel(row.status));
+    const badge = commitmentLabel(row.commitment);
+    if (badge) badges.append(badge);
+    statusCell.append(badges);
     for (const value of [row.area, row.type, row.targets, row.agents, row.eta, progress(row.progress), date(row.updated)]) {
       tr.insertCell().textContent = value || unknown;
     }
@@ -454,12 +486,18 @@ function fact(list, label, value) {
 
 function itemDetails(row) {
   const meta = element("div", "meta");
-  meta.append(stageLabel(row.status), element("span", "", row.area + "  ·  " + row.type));
+  meta.append(stageLabel(row.status));
+  const badge = commitmentLabel(row.commitment);
+  if (badge) meta.append(badge);
+  meta.append(element("span", "", row.area + "  ·  " + row.type));
   content.append(meta, element("p", "description", row.summary || "No summary available."));
   const thumb = sample(row);
   if (thumb) content.append(thumb);
   const facts = element("dl");
   fact(facts, "Release target", row.targets);
+  if (row.commitment) {
+    fact(facts, "Plan status", row.commitment === "Commitment" ? "Committed to release" : "Candidate (not yet committed)");
+  }
   fact(facts, "ETA", row.eta);
   fact(facts, "Progress", progress(row.progress));
   fact(facts, "Updated", date(row.updated, dateTime));

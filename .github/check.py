@@ -15,13 +15,18 @@ check(len(rows) == len(data["items"]) > 0 and len(versions) == len(data["release
 for r in data["releases"]:
     key = r["id"]
     check(set(r) == {"id","name","date","status","summary","url"})
-    check(key == "next" or re.fullmatch(r"v\d+\.\d+\.\d+",key))
-    check(r["url"] == root + ("issues/283" if key=="next" else "releases/tag/"+key))
-    check(r["status"] != "Live" or (key != "next" and r["date"]))
+    check(key in {"next", "following"} or re.fullmatch(r"v\d+\.\d+\.\d+",key))
+    expected = root + ("issues/283" if key=="next" else "issues/185" if key=="following" else "releases/tag/"+key)
+    check(r["url"] == expected)
+    check(r["status"] != "Live" or (key not in {"next", "following"} and r["date"]))
+    for field in ("name", "summary"):
+        check(not re.search(r"[<>@/\\]|https?:", r[field] or ""))
 media = set()
+base_keys = set("id kind title summary area type model eta status releases updated url image progress related".split())
 for n, r in rows.items():
     check(type(n) is int and n>0 and r["kind"] in {"issue","pr"})
-    check(set(r)==set("id kind title summary area type model eta status releases updated url image progress related".split()))
+    check(base_keys <= set(r) <= base_keys | {"commitment"})
+    check(r.get("commitment") in {None, "Commitment", "Candidate"})
     check(r["url"] == root + ("pull/" if r["kind"]=="pr" else "issues/")+str(n))
     check(set(r["releases"]) <= versions)
     if r["image"] is not None:

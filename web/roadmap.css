@@ -275,6 +275,8 @@ main {
 .tally { padding: 5px 16px 13px; background: var(--ink); font-size: .9375rem; min-height: 50px; }
 .tally .line { color: var(--dim); }
 .tally .line span:first-child { color: var(--text); font-weight: 600; }
+.tally .plan-split { margin-top: 3px; font-size: .84rem; color: var(--dim); }
+.tally .plan-split span:first-child { color: var(--green); font-weight: 500; }
 progress {
   display: block;
   appearance: none;
@@ -348,6 +350,19 @@ progress::-moz-progress-bar { background: var(--gold); }
 .title { font-size: 1.075rem; line-height: 1.23; }
 .meta { gap: 12px; font-size: .9375rem; color: var(--dim); }
 .card .meta { justify-content: space-between; flex-wrap: wrap; gap: 3px; }
+.badges { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.commitment {
+  font-size: .72rem;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid var(--edge);
+  color: var(--dim);
+}
+[data-commitment="Commitment"] { color: var(--green); border-color: #b4d47955; background: #b4d47914; }
+[data-commitment="Candidate"] { color: var(--blue); border-color: #83c5ed55; background: #83c5ed14; }
 .ref { font-size: .875rem; font-variant-numeric: tabular-nums; }
 .status { gap: 7px; font-weight: 600; color: #c9c4b7; }
 [data-stage="Live"], [data-stage="Merged"] { color: var(--green); }
