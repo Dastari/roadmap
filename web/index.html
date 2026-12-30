@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Paydirt Roadmap</title>
+  <link rel="icon" href="/roadmap/assets/icon.png">
+  <link rel="stylesheet" href="/roadmap/roadmap.css">
+  <script defer src="/roadmap/roadmap.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="/roadmap/assets/logo.png" alt="Paydirt"> Roadmap</h1>
+    <nav aria-label="Roadmap views">
+      <a href="?view=releases" data-view="releases" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>
+        Releases
+      </a>
+      <a href="?view=kanban" data-view="kanban">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h4v14H3zM10 4h4v7h-4zM17 4h4v11h-4z"/></svg>
+        Kanban
+      </a>
+      <a href="?view=tracker" data-view="tracker">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M3 15h18M9 9v11"/></svg>
+        Tracker
+      </a>
+    </nav>
+    <button id="sync" aria-haspopup="dialog" aria-label="Data freshness and sync details">
+      <span aria-live="polite">Loading…</span>
+    </button>
+  </header>
+
+  <section class="tools" aria-label="Search and filter">
+    <label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+      <input type="search" id="q" placeholder="Search title, # or keyword" aria-label="Search roadmap" autocomplete="off">
+    </label>
+    <button id="open-filters" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5m5 0h10M2 17h10m5 0h5M7 4h5v6H7zM12 14h5v6h-5z"/></svg>
+      <span>Filters</span>
+    </button>
+    <div id="filters">
+      <label>Release<select id="release"><option value="">All releases</option></select></label>
+      <label>Area<select id="area"><option value="">All areas</option></select></label>
+      <label>Type<select id="type"><option value="">All types</option></select></label>
+      <label>Status<select id="status"><option value="">All statuses</option></select></label>
+      <label>Agent<select id="agent"><option value="">All agents</option></select></label>
+    </div>
+    <button id="clear" disabled>Clear</button>
+  </section>
+
+  <section id="controls" aria-label="Board controls">
+    <span id="total" role="status"></span>
+    <div id="groups" hidden>
+      <button id="expand" aria-label="Expand all areas"><span aria-hidden="true">+</span> Expand all</button>
+      <button id="collapse" aria-label="Collapse all areas"><span aria-hidden="true">−</span> Collapse all</button>
+    </div>
+    <div id="navigation" hidden>
+      <select id="jump" aria-label="Jump to column"></select>
+      <button id="previous" aria-label="Previous column" title="Previous column">←</button>
+      <button id="next" aria-label="Next column" title="Next column">→</button>
+    </div>
+  </section>
+
+  <main id="results" tabindex="-1" aria-label="Roadmap results">
+    <p class="empty">Loading roadmap…</p>
+    <noscript>Enable JavaScript to view the public roadmap.</noscript>
+  </main>
+
+  <dialog id="filter-dialog" aria-labelledby="filter-title">
+    <h2 id="filter-title">Filters</h2>
+    <form method="dialog"><button class="primary">Show results</button></form>
+  </dialog>
+  <dialog id="details" aria-labelledby="heading">
+    <div class="dialog-bar">
+      <span id="context"></span>
+      <button id="copy">Copy link</button>
+      <form method="dialog"><button class="close" aria-label="Close details" autofocus>×</button></form>
+    </div>
+    <div id="content" tabindex="0"></div>
+  </dialog>
+  <dialog id="preview" aria-labelledby="caption">
+    <div class="dialog-bar">
+      <span id="caption"></span>
+      <form method="dialog"><button class="close" aria-label="Close image" autofocus>×</button></form>
+    </div>
+    <img alt="">
+  </dialog>
+</body>
+</html>

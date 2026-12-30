@@ -1,0 +1,55 @@
+name: Publish roadmap
+on:
+  push:
+    branches: [site]
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/site'
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.build.outputs.changed }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: site
+          persist-credentials: false
+      - run: |
+          python3 .github/check.py
+          node --check web/roadmap.js
+      - id: build
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == schedule ]] &&
+            curl -fsS --max-time 15 "https://dastari.github.io/roadmap/version.txt?t=$GITHUB_RUN_ID" -o current &&
+            [[ "$(cat current)" == "$(git rev-parse HEAD)" ]]; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          else
+            mkdir public
+            cp -R web/index.html web/roadmap.css web/roadmap.js web/assets data.json public/
+            git rev-parse HEAD > public/version.txt
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
+        if: steps.build.outputs.changed == 'true'
+        with:
+          path: public
+  deploy:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
