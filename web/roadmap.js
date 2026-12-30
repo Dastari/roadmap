@@ -60,16 +60,27 @@ function media(path) {
   return typeof path === "string" && /^\/roadmap\/media\/[\w./-]+$/.test(path) && !path.includes("..");
 }
 
-function sample(row) {
+// Only use an unambiguous one-to-one PR as the cover for an issue.
+// Shared PRs and multiple samples are shown individually in issue details.
+function cover(row) {
+  if (row.kind === "pr") return sample(row);
+  if (row.related.length !== 1) return null;
+  const pr = byId.get(row.related[0]);
+  if (pr?.kind !== "pr" || pr.related.length !== 1 || pr.related[0] !== row.id) return null;
+  return sample(pr, row.id);
+}
+
+function sample(row, owner = row.id) {
   if (!media(row.image?.thumb) || !media(row.image?.full)) return null;
-  const open = button("", "sample", "sample-" + row.id, () => {
-    $("#caption").textContent = "#" + row.id + " · " + row.title;
+  const open = button("", "sample", "sample-" + owner, () => {
+    $("#caption").textContent = identifier(row) + " · " + row.title;
     const image = $("#preview img");
     image.alt = "Sample for " + row.title;
     image.src = row.image.full;
     preview.showModal();
   });
-  open.setAttribute("aria-label", "Enlarge sample for " + row.title);
+  open.title = "Enlarge sample from " + identifier(row) + " · " + row.title;
+  open.setAttribute("aria-label", open.title);
   const image = element("img");
   image.alt = "";
   image.loading = "lazy";
@@ -217,7 +228,7 @@ function card(row, column) {
   sub.push(date(row.updated));
   open.append(element("span", "sub", sub.join("  ·  ")));
   article.append(open);
-  const thumb = sample(row);
+  const thumb = cover(row);
   if (thumb) article.append(thumb);
   return article;
 }
@@ -387,7 +398,7 @@ function tracker(items) {
     const link = button(row.title, "item-link", "item-" + row.id, () => showItem(row.id));
     tr.insertCell().textContent = identifier(row);
     const title = tr.insertCell();
-    const thumb = sample(row);
+    const thumb = cover(row);
     if (thumb) title.append(thumb);
     title.append(link);
     const statusCell = tr.insertCell();
@@ -522,6 +533,10 @@ function itemDetails(row) {
     const link = external(other.url, "GitHub");
     if (link) block.append(link);
     content.append(block);
+    if (row.kind === "issue" && other.kind === "pr" && other.related.includes(row.id)) {
+      const linkedSample = sample(other);
+      if (linkedSample) content.append(linkedSample);
+    }
   }
 }
 
