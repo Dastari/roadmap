@@ -15,7 +15,7 @@ const fields = {
 const order = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 const shortDate = new Intl.DateTimeFormat("en-AU", { dateStyle: "medium" });
 const dateTime = new Intl.DateTimeFormat("en-AU", { dateStyle: "medium", timeStyle: "short" });
-const unknown = "Unknown";
+const unknown = "Not recorded";
 const unassigned = "unassigned";
 
 let rows = [];
@@ -161,7 +161,7 @@ function options(select, entries, placeholder, selectedValue) {
 function prepare(data) {
   const current = data.releases.find(release => release.status === "Live");
   releases = new Map(data.releases.map(release => {
-    const edition = release.id === "next" ? "Provisional" :
+    const edition = release.id === "next" ? "Next release" :
       release.id === "following" ? "Following" :
       release === current ? "Current" :
       release.id === unassigned ? "" : "Archive";
@@ -270,7 +270,7 @@ function releaseHeader(release, items, index) {
   scene.loading = "lazy";
   const line = element("span", "line");
   const edition = release.edition ? release.edition + " · " + release.status : release.status;
-  line.append(element("span", "edition", edition), element("span", "", release.date ? date(release.date) : "Date unknown"));
+  line.append(element("span", "edition", edition), element("span", "", release.date ? date(release.date) : "No date yet"));
   const title = element("span", "version", release.name);
   banner.append(scene, line, title, element("span", "summary", release.summary || "No summary available."));
   banner.setAttribute("aria-label", "Release details for " + release.name);

@@ -16,8 +16,10 @@ for r in data["releases"]:
     key = r["id"]
     check(set(r) == {"id","name","date","status","summary","url"})
     check(key in {"next", "following"} or re.fullmatch(r"v\d+\.\d+\.\d+",key))
-    expected = root + ("issues/283" if key=="next" else "issues/185" if key=="following" else "releases/tag/"+key)
-    check(r["url"] == expected)
+    coming = key in {"next", "following"}
+    plan = r"(milestone|issues)/[1-9]\d*" if coming else re.escape("releases/tag/"+key)
+    check(re.fullmatch(re.escape(root) + plan, r["url"]))
+    check(not coming or re.fullmatch(r"(After )?\d+\.\d+\.\d+", r["name"]))
     check(r["status"] != "Live" or (key not in {"next", "following"} and r["date"]))
     for field in ("name", "summary"):
         check(not re.search(r"[<>@/\\]|https?:", r[field] or ""))
